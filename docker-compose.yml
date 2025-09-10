@@ -1,0 +1,62 @@
+services:
+  order-service:
+    build: ./
+    image: order-service
+    mem_limit: 512m
+    environment:
+      - SPRING_PROFILES_ACTIVE=default
+      - OTEL_SERVICE_NAME=order-service # 可自动推测,但是保留 OTEL_SERVICE_NAME 是一个好习惯
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc  # 可选，默认就是 grpc
+      - OTEL_LOGS_EXPORTER=otlp
+      - OTEL_METRICS_EXPORTER=otlp
+      - OTEL_TRACES_EXPORTER=otlp
+      # 可选：采样率、资源属性等
+      - OTEL_TRACES_SAMPLER=parentbased_traceidratio
+      - OTEL_TRACES_SAMPLER_ARG=1.0
+    depends_on:
+      - otel-collector
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.127.0
+    restart: no
+    command:
+      - --config=/etc/otelcol-contrib/config.yaml
+    volumes:
+      - ./docker/otel-collector/otel-collector.yml:/etc/otelcol-contrib/config.yaml
+    ports:
+      - 4317:4317 # OTLP gRPC receiver
+      - 4318:4318 # OTLP http receiver
+      - 13133:13133 # health_check extension
+    depends_on:
+      - elasticsearch
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.4
+    hostname: elasticsearch
+    environment:
+      - discovery.type=single-node  # 单节点模式必须
+      - "ES_JAVA_OPTS=-Xms2g -Xmx4g" # 控制内存用量
+      - xpack.security.enabled=false
+      - ingest.geoip.downloader.enabled=false
+    volumes:
+      - es_data:/usr/share/elasticsearch/data # 数据持久化(docker compose down不会删除)
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 10s  # 首次启动可能需要更长时间
+    ports:
+      - "9200:9200"
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.4
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+volumes:
+  es_data:
