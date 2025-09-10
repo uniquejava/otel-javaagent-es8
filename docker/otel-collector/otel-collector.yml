@@ -15,7 +15,8 @@ exporters:
   # 1. 导出到 Elasticsearch（给运维/Kibana用）
   elasticsearch:
     endpoints: ["http://elasticsearch:9200"]
-#    logs_index: "logs-generic.otel-default" # 2. 指定索引名, 默认为 logs-generic.otel-default
+    # 2. 指定索引名, 默认为 logs-generic.otel-default, 同样还可以设置metrics_index和traces_index
+    # logs_index: "logs-generic.otel-default"
 
 service:
   pipelines:

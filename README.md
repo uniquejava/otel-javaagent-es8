@@ -1,5 +1,8 @@
 
 ## ES 8
+
+可以在ES8中创建3个data view, 分别查询3个维度的数据.
+
 ```shell
 # 1. 看索引
 curl -s "http://localhost:9200/_cat/indices"
