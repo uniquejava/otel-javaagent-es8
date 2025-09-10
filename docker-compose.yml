@@ -14,6 +14,8 @@ services:
       # 可选：采样率、资源属性等
       - OTEL_TRACES_SAMPLER=parentbased_traceidratio
       - OTEL_TRACES_SAMPLER_ARG=1.0
+    ports:
+      - "8080:8080"
     depends_on:
       - otel-collector
 
